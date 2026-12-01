@@ -14,7 +14,7 @@ import ast
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath
 
 IGNORE_MARKER = "# arch: ignore"
 _ROUTE_METHODS = frozenset({"get", "post", "put", "patch", "delete", "head", "options", "api_route"})
@@ -22,7 +22,7 @@ _ROUTE_METHODS = frozenset({"get", "post", "put", "patch", "delete", "head", "op
 
 @dataclass(frozen=True, slots=True)
 class Violation:
-    path: Path
+    path: PurePath
     line: int
     code: str
     message: str
@@ -31,15 +31,15 @@ class Violation:
         return f"{self.path}:{self.line}: {self.code} {self.message}"
 
 
-def _is_domain(rel: Path) -> bool:
+def _is_domain(rel: PurePath) -> bool:
     return rel.parts[:3] == ("src", "domain", "entities")
 
 
-def _is_endpoint(rel: Path) -> bool:
+def _is_endpoint(rel: PurePath) -> bool:
     return rel.parts[:3] == ("src", "api", "v1") and "schemas" not in rel.parts
 
 
-def _is_handler(rel: Path) -> bool:
+def _is_handler(rel: PurePath) -> bool:
     return "messaging" in rel.parts and "handlers" in rel.parts and "schemas" not in rel.parts
 
 
@@ -86,7 +86,7 @@ def _is_handler_service_call(call: ast.Call) -> bool:
     return isinstance(owner.value, ast.Name) and owner.value.id == "self" and owner.attr.endswith("service")
 
 
-def check_file(path: Path, rel: Path) -> list[Violation]:
+def check_file(path: Path, rel: PurePath) -> list[Violation]:
     source = path.read_text(encoding="utf-8")
     lines = source.splitlines()
     tree = ast.parse(source, filename=str(path))
@@ -124,7 +124,7 @@ def check_file(path: Path, rel: Path) -> list[Violation]:
 def check(root: Path) -> list[Violation]:
     violations: list[Violation] = []
     for path in sorted((root / "src").rglob("*.py")):
-        violations.extend(check_file(path, path.relative_to(root)))
+        violations.extend(check_file(path, PurePosixPath(path.relative_to(root).as_posix())))
     return violations
 
 
