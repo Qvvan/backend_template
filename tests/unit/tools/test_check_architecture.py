@@ -8,7 +8,7 @@ from tools.check_architecture import check
 def _write(root: Path, rel: str, source: str) -> None:
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(source)
+    path.write_text(source, encoding="utf-8")
 
 
 def _codes(root: Path) -> list[tuple[str, str]]:
